@@ -20,8 +20,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-import sys
-import typing
+from typing import NamedTuple
 
 import idna
 
@@ -48,7 +47,7 @@ QUERY_SAFE = "".join([chr(i) for i in range(0x20, 0x7F) if i not in (0x20, 0x22,
 # The path percent-encode set is the query percent-encode set
 # and U+003F (?), U+0060 (`), U+007B ({), and U+007D (}).
 PATH_SAFE = "".join(
-    [chr(i) for i in range(0x20, 0x7F) if i not in (0x20, 0x22, 0x23, 0x3C, 0x3E) + (0x3F, 0x60, 0x7B, 0x7D)]
+    [chr(i) for i in range(0x20, 0x7F) if i not in (0x20, 0x22, 0x23, 0x3C, 0x3E) + (0x3F, 0x60, 0x7B, 0x7D)]  # noqa: RUF005
 )
 
 # The userinfo percent-encode set is the path percent-encode set
@@ -59,7 +58,7 @@ USERNAME_SAFE = "".join(
         chr(i)
         for i in range(0x20, 0x7F)
         if i
-        not in (0x20, 0x22, 0x23, 0x3C, 0x3E)
+        not in (0x20, 0x22, 0x23, 0x3C, 0x3E)  # noqa: RUF005
         + (0x3F, 0x60, 0x7B, 0x7D)
         + (0x2F, 0x3A, 0x3B, 0x3D, 0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x7C)
     ]
@@ -69,7 +68,7 @@ PASSWORD_SAFE = "".join(
         chr(i)
         for i in range(0x20, 0x7F)
         if i
-        not in (0x20, 0x22, 0x23, 0x3C, 0x3E)
+        not in (0x20, 0x22, 0x23, 0x3C, 0x3E)  # noqa: RUF005
         + (0x3F, 0x60, 0x7B, 0x7D)
         + (0x2F, 0x3A, 0x3B, 0x3D, 0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x7C)
     ]
@@ -82,7 +81,7 @@ USERINFO_SAFE = "".join(
         chr(i)
         for i in range(0x20, 0x7F)
         if i
-        not in (0x20, 0x22, 0x23, 0x3C, 0x3E)
+        not in (0x20, 0x22, 0x23, 0x3C, 0x3E)  # noqa: RUF005
         + (0x3F, 0x60, 0x7B, 0x7D)
         + (0x2F, 0x3B, 0x3D, 0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x7C)
     ]
@@ -144,7 +143,7 @@ IPv4_STYLE_HOSTNAME = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$")
 IPv6_STYLE_HOSTNAME = re.compile(r"^\[.*\]$")
 
 
-class ParseResult(typing.NamedTuple):
+class ParseResult(NamedTuple):
     scheme: str
     userinfo: str
     host: str
@@ -351,12 +350,7 @@ def encode_host(host: str) -> str:
         # within square brackets ("[" and "]").  This is the only place where
         # square bracket characters are allowed in the URI syntax."
         try:
-            if sys.version_info < (3, 9):  # pragma: no cover
-                # `ipaddress.IPv6Address` does not support zone identifiers
-                # (`%eth0`) before Python 3.9; strip the zone before validating.
-                ipaddress.IPv6Address(host[1:-1].split("%", 1)[0])
-            else:  # pragma: no cover
-                ipaddress.IPv6Address(host[1:-1])
+            ipaddress.IPv6Address(host[1:-1])
         except ipaddress.AddressValueError:
             raise InvalidURL(f"Invalid IPv6 address: {host!r}")
         return host[1:-1]

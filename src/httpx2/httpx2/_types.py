@@ -2,83 +2,65 @@
 Type definitions for type checking purposes.
 """
 
-import typing
+from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable, Iterator, Mapping, Sequence
 from http.cookiejar import CookieJar
-from typing import (
-    IO,
-    TYPE_CHECKING,
-    Any,
-    AsyncIterable,
-    AsyncIterator,
-    Callable,
-    Iterable,
-    Iterator,
-    Mapping,
-    Sequence,
-)
+from typing import IO, TYPE_CHECKING, Any, TypeVar, Union
 
 if TYPE_CHECKING:
-    from ._auth import Auth  # noqa: F401
-    from ._config import Proxy, Timeout  # noqa: F401
-    from ._models import Cookies, Headers, Request  # noqa: F401
-    from ._urls import URL, QueryParams  # noqa: F401
+    from ._auth import Auth
+    from ._config import Proxy, Timeout
+    from ._models import Cookies, Headers, Request
+    from ._urls import URL, QueryParams
 
 
-PrimitiveData = typing.Union[str, int, float, bool, None]
+AnyStr = TypeVar("AnyStr", bytes, str)
 
-URLTypes = typing.Union["URL", str]
+PrimitiveData = str | int | float | bool | None
 
-QueryParamTypes = typing.Union[
+URLTypes = Union["URL", str]
+
+QueryParamTypes = Union[
     "QueryParams",
-    Mapping[str, typing.Union[PrimitiveData, Sequence[PrimitiveData]]],
-    typing.List[typing.Tuple[str, PrimitiveData]],
-    typing.Tuple[typing.Tuple[str, PrimitiveData], ...],
+    Mapping[str, PrimitiveData | Sequence[PrimitiveData]],
+    list[tuple[str, PrimitiveData]],
+    tuple[tuple[str, PrimitiveData], ...],
     str,
     bytes,
 ]
 
-HeaderTypes = typing.Union[
+HeaderTypes = Union[
     "Headers",
     Mapping[str, str],
     Mapping[bytes, bytes],
-    Sequence[typing.Tuple[str, str]],
-    Sequence[typing.Tuple[bytes, bytes]],
+    Sequence[tuple[str, str]],
+    Sequence[tuple[bytes, bytes]],
 ]
 
-CookieTypes = typing.Union["Cookies", CookieJar, typing.Dict[str, str], typing.List[typing.Tuple[str, str]]]
+CookieTypes = Union["Cookies", CookieJar, dict[str, str], list[tuple[str, str]]]
 
-TimeoutTypes = typing.Union[
-    typing.Optional[float],
-    typing.Tuple[typing.Optional[float], typing.Optional[float], typing.Optional[float], typing.Optional[float]],
-    "Timeout",
-]
-ProxyTypes = typing.Union["URL", str, "Proxy"]
-CertTypes = typing.Union[str, typing.Tuple[str, str], typing.Tuple[str, str, str]]
+TimeoutTypes = Union[float | None, tuple[float | None, float | None, float | None, float | None], "Timeout"]
+ProxyTypes = Union["URL", str, "Proxy"]
+CertTypes = str | tuple[str, str] | tuple[str, str, str]
 
-AuthTypes = typing.Union[
-    typing.Tuple[typing.Union[str, bytes], typing.Union[str, bytes]],
-    Callable[["Request"], "Request"],
-    "Auth",
-]
+AuthTypes = Union[tuple[str | bytes, str | bytes], Callable[["Request"], "Request"], "Auth"]
 
-RequestContent = typing.Union[str, bytes, Iterable[bytes], AsyncIterable[bytes]]
-ResponseContent = typing.Union[str, bytes, Iterable[bytes], AsyncIterable[bytes]]
+RequestContent = str | bytes | Iterable[bytes] | AsyncIterable[bytes]
+ResponseContent = str | bytes | Iterable[bytes] | AsyncIterable[bytes]
 ResponseExtensions = Mapping[str, Any]
 
 RequestData = Mapping[str, Any]
 
-FileContent = typing.Union[IO[bytes], bytes, str]
-FileTypes = typing.Union[
-    # file (or bytes)
-    FileContent,
-    # (filename, file (or bytes))
-    typing.Tuple[typing.Optional[str], FileContent],
-    # (filename, file (or bytes), content_type)
-    typing.Tuple[typing.Optional[str], FileContent, typing.Optional[str]],
-    # (filename, file (or bytes), content_type, headers)
-    typing.Tuple[typing.Optional[str], FileContent, typing.Optional[str], Mapping[str, str]],
-]
-RequestFiles = typing.Union[Mapping[str, FileTypes], Sequence[typing.Tuple[str, FileTypes]]]
+FileContent = IO[bytes] | bytes | str
+FileTypes = (
+    # # file (or bytes)
+    FileContent
+    # # (filename, file (or bytes))
+    | tuple[str | None, FileContent]
+    # # (filename, file (or bytes), content_type)
+    | tuple[str | None, FileContent, str | None]
+    | tuple[str | None, FileContent, str | None, Mapping[str, str]]
+)
+RequestFiles = Mapping[str, FileTypes] | Sequence[tuple[str, FileTypes]]
 
 RequestExtensions = Mapping[str, Any]
 

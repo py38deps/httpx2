@@ -7,7 +7,7 @@ Integration tests also exist in tests/client/test_auth.py
 from __future__ import annotations
 
 import hashlib
-import typing
+from typing import Any
 from urllib.request import parse_keqv_list
 
 import pytest
@@ -64,6 +64,23 @@ def test_digest_auth_with_401() -> None:
     response = httpx2.Response(content=b"Hello, world!", status_code=200)
     with pytest.raises(StopIteration):
         flow.send(response)
+
+
+def test_digest_auth_challenge_parameters_are_case_and_whitespace_insensitive() -> None:
+    auth = httpx2.DigestAuth(username="user", password="pass")
+    request = httpx2.Request("GET", "https://www.example.com")
+    flow = auth.sync_auth_flow(request)
+    request = next(flow)
+
+    headers = {"WWW-Authenticate": 'Digest Realm = "r", NONCE="n", QOP="auth", Algorithm=SHA-256, Opaque="o"'}
+    response = httpx2.Response(content=b"Auth required", status_code=401, headers=headers, request=request)
+    authorization = flow.send(response).headers["Authorization"]
+
+    assert 'realm="r"' in authorization
+    assert 'nonce="n"' in authorization
+    assert "qop=auth" in authorization
+    assert "algorithm=SHA-256" in authorization
+    assert 'opaque="o"' in authorization
 
 
 def test_digest_auth_with_401_nonce_counting() -> None:
@@ -290,7 +307,7 @@ def test_digest_auth_unsupported_algorithm() -> None:
         flow.send(response)
 
 
-def fips_blocked_md5(data: bytes = b"") -> typing.Any:
+def fips_blocked_md5(data: bytes = b"") -> Any:
     raise ValueError("[digital envelope routines] unsupported")
 
 
@@ -302,7 +319,7 @@ def fips_blocked_md5(data: bytes = b"") -> typing.Any:
     ],
 )
 def test_digest_auth_md5_unavailable(
-    monkeypatch: pytest.MonkeyPatch, md5: typing.Any, error: type[Exception], match: str
+    monkeypatch: pytest.MonkeyPatch, md5: Any, error: type[Exception], match: str
 ) -> None:
     if md5 is None:
         monkeypatch.delattr(hashlib, "md5", raising=False)

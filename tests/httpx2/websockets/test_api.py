@@ -5,8 +5,7 @@ import queue
 import sys
 import threading
 import time
-import typing
-from contextlib import contextmanager
+from typing import Any
 from unittest.mock import MagicMock, call, patch
 
 import anyio
@@ -33,23 +32,6 @@ from httpx2.websockets._exceptions import (
     WebSocketUpgradeError,
 )
 from tests.httpx2.websockets.conftest import ServerFactoryFixture
-
-raises_group: typing.Callable[..., typing.Any]
-if hasattr(pytest, "RaisesGroup"):  # pragma: no cover
-    raises_group = pytest.RaisesGroup
-else:  # pragma: no cover
-    # pytest < 8.4 (Python 3.8): assert an exception group whose children are
-    # all instances of the expected type.
-    from exceptiongroup import ExceptionGroup
-
-    @contextmanager
-    def raises_group_impl(exc_type: type[BaseException]) -> typing.Iterator[None]:
-        with pytest.raises(ExceptionGroup) as excinfo:
-            yield
-        assert excinfo.value.exceptions
-        assert all(isinstance(exc, exc_type) for exc in excinfo.value.exceptions)
-
-    raises_group = raises_group_impl
 
 
 @pytest.mark.anyio
@@ -110,7 +92,7 @@ class TestSend:
                 self._should_close = True
 
         stream = AsyncMockNetworkStream()
-        with raises_group(WebSocketNetworkError):
+        with pytest.RaisesGroup(WebSocketNetworkError):
             async with AsyncWebSocketSession(stream) as websocket_session:
                 await websocket_session.send(wsproto.events.Ping())
 
@@ -288,7 +270,7 @@ class TestReceive:
                 pass
 
         stream = AsyncMockNetworkStream()
-        with raises_group(WebSocketNetworkError):
+        with pytest.RaisesGroup(WebSocketNetworkError):
             async with AsyncWebSocketSession(stream) as websocket_session:
                 await websocket_session.receive()
 
@@ -307,7 +289,7 @@ class TestReceive:
                 pass
 
         stream = AsyncMockNetworkStream()
-        with raises_group(WebSocketNetworkError):
+        with pytest.RaisesGroup(WebSocketNetworkError):
             async with AsyncWebSocketSession(stream) as websocket_session:
                 await websocket_session.receive()
 
@@ -375,7 +357,7 @@ class TestReceive:
     )
     async def test_receive_oversized_fragmented_message(
         self,
-        fragment_event: wsproto.events.Message[typing.Any],
+        fragment_event: wsproto.events.Message[Any],
     ) -> None:
         server_connection = wsproto.connection.Connection(wsproto.connection.ConnectionType.SERVER)
         fragments = [server_connection.send(fragment_event) for _ in range(3)]
@@ -410,7 +392,7 @@ class TestReceive:
     )
     async def test_async_receive_oversized_fragmented_message(
         self,
-        fragment_event: wsproto.events.Message[typing.Any],
+        fragment_event: wsproto.events.Message[Any],
     ) -> None:
         server_connection = wsproto.connection.Connection(wsproto.connection.ConnectionType.SERVER)
         fragments = [server_connection.send(fragment_event) for _ in range(3)]
@@ -836,7 +818,7 @@ class TestKeepalivePing:
                 self._should_close = True
 
         stream = MockAsyncNetworkStream()
-        with raises_group(WebSocketNetworkError):
+        with pytest.RaisesGroup(WebSocketNetworkError):
             async with AsyncWebSocketSession(
                 stream,
                 keepalive_ping_interval_seconds=0.1,
