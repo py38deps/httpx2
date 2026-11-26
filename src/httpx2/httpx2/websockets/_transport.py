@@ -56,6 +56,7 @@ class ASGIWebSocketAsyncNetworkStream:
         self.connection = wsproto.WSConnection(wsproto.ConnectionType.SERVER)
         self.connection.initiate_upgrade_connection(scope["headers"], scope["path"])
         self._aentered = False
+        self._closed = False
 
     async def __aenter__(
         self,
@@ -111,12 +112,17 @@ class ASGIWebSocketAsyncNetworkStream:
     async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
         import httpcore2
 
+        # Anyio versions differ on what a read that is pending when the stream is
+        # closed wakes up with: `EndOfStream` up to 4.15, `ClosedResourceError` from
+        # 4.16. Both mean "nothing more will arrive", so decide on the state the read
+        # started in instead of on the exception type.
+        closed_before_read = self._closed
         try:
             message: Message = await self.receive(timeout=timeout)
-        except anyio.EndOfStream:
+        except (anyio.EndOfStream, anyio.ClosedResourceError) as exc:
+            if closed_before_read:
+                raise httpcore2.ReadError() from exc
             return b""
-        except anyio.ClosedResourceError as exc:
-            raise httpcore2.ReadError() from exc
         type = message["type"]
 
         if type not in {"websocket.send", "websocket.close"}:
@@ -156,6 +162,7 @@ class ASGIWebSocketAsyncNetworkStream:
                 raise UnhandledWebSocketEvent(event)
 
     async def aclose(self) -> None:
+        self._closed = True
         with contextlib.suppress(anyio.ClosedResourceError):
             await self.send({"type": "websocket.disconnect"})
         await self._receive_queue.aclose()
