@@ -5,7 +5,7 @@ import logging
 import time
 import types
 from collections.abc import AsyncGenerator, AsyncIterable
-from typing import Self
+from typing import TYPE_CHECKING
 
 import h2.config
 import h2.connection
@@ -20,6 +20,9 @@ from .._synchronization import AsyncLock, AsyncSemaphore, AsyncShieldCancellatio
 from .._trace import Trace
 from .._utils import safe_async_iterate
 from .interfaces import AsyncConnectionInterface
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 logger = logging.getLogger("httpcore2.http2")
 

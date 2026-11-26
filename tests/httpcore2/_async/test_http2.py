@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import h2.settings
 import hpack
 import hyperframe.frame
@@ -333,7 +335,11 @@ class AsyncSlowServerStream(httpcore2.AsyncMockStream):
         return await super().read(max_bytes, timeout)
 
     async def write(self, buffer: bytes, timeout: float | None = None) -> None:
-        data = memoryview(buffer.removeprefix(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"))
+        # Equivalent to `buffer.removeprefix(...)` (Python 3.9+).
+        preface = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
+        if buffer.startswith(preface):
+            buffer = buffer[len(preface) :]
+        data = memoryview(buffer)
         while data:
             frame, length = hyperframe.frame.Frame.parse_frame_header(data[:9])
             if isinstance(frame, hyperframe.frame.HeadersFrame):

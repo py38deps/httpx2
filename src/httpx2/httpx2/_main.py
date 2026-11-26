@@ -3,6 +3,7 @@ from __future__ import annotations
 import functools
 import json
 import sys
+import typing
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, BinaryIO, cast
 

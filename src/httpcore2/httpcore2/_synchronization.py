@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import threading
 import types
-from typing import Self
+from typing import TYPE_CHECKING
 
 from ._exceptions import PoolTimeout, map_exceptions
 from ._types import ExceptionMapping
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 # Our async synchronization primitives use either 'anyio' or 'trio' depending
 # on if they're running under asyncio or trio.

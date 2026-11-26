@@ -3,9 +3,12 @@ from __future__ import annotations
 import inspect
 import logging
 import types
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any
 
 from ._models import Request
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 
 class Trace:

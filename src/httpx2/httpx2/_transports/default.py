@@ -27,12 +27,15 @@ client = httpx2.Client(transport=transport)
 from __future__ import annotations
 
 import contextlib
+import typing
 from collections.abc import AsyncIterable, AsyncIterator, Generator, Iterable, Iterator
 from types import TracebackType
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover
     import ssl
+
+    from typing_extensions import Self
 
     import httpx2
 
@@ -58,11 +61,15 @@ from .._types import AsyncByteStream, CertTypes, ProxyTypes, SyncByteStream
 from .._urls import URL
 from .base import AsyncBaseTransport, BaseTransport
 
-SOCKET_OPTION = tuple[int, int, int] | tuple[int, int, bytes | bytearray] | tuple[int, int, None, int]
+SOCKET_OPTION = typing.Union[
+    typing.Tuple[int, int, int],
+    typing.Tuple[int, int, typing.Union[bytes, bytearray]],
+    typing.Tuple[int, int, None, int],
+]
 
 __all__ = ["AsyncHTTPTransport", "HTTPTransport"]
 
-HTTPCORE_EXC_MAP: dict[type[Exception], type[httpx2.HTTPError]] = {}
+HTTPCORE_EXC_MAP: typing.Dict[typing.Type[Exception], typing.Type[httpx2.HTTPError]] = {}  # noqa: UP006
 
 
 def _load_httpcore_exceptions() -> dict[type[Exception], type[httpx2.HTTPError]]:

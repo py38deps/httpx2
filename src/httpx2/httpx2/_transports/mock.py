@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine
+import typing
 
 from .._models import Request, Response
 from .base import AsyncBaseTransport, BaseTransport
 
-SyncHandler = Callable[[Request], Response]
-AsyncHandler = Callable[[Request], Coroutine[None, None, Response]]
+SyncHandler = typing.Callable[[Request], Response]
+AsyncHandler = typing.Callable[[Request], typing.Coroutine[None, None, Response]]
 
 
 __all__ = ["MockTransport"]

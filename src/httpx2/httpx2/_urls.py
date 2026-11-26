@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import ipaddress
 import sys
-from collections.abc import ItemsView, Iterator, KeysView, Mapping, ValuesView
+import typing
+from collections.abc import ItemsView, Iterator, KeysView, ValuesView
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlencode
@@ -506,7 +507,7 @@ class Origin:
         object.__setattr__(self, "port", port)
 
 
-class QueryParams(Mapping[str, str]):
+class QueryParams(typing.Mapping[str, str]):
     """
     URL query parameters, as a multi-dict.
     """

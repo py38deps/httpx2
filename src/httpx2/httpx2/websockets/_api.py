@@ -8,9 +8,10 @@ import queue
 import secrets
 import sys
 import threading
+import typing
 from collections.abc import AsyncGenerator, Callable, Generator
 from types import TracebackType
-from typing import TYPE_CHECKING, Any, Generic, Literal, Self
+from typing import TYPE_CHECKING, Any, Generic, Literal
 
 if sys.version_info >= (3, 13):
     from queue import ShutDown as QueueShutDown  # pragma: no cover
@@ -63,6 +64,8 @@ from ._ping import AsyncPingManager, PingManager
 from ._transport import ASGIWebSocketAsyncNetworkStream
 
 if TYPE_CHECKING:
+    from typing_extensions import Self
+
     from httpcore2 import AsyncNetworkStream, NetworkStream
 
     from .._client import AsyncClient, Client, UseClientDefault

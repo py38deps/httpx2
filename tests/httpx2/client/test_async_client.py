@@ -5,7 +5,7 @@ import sys
 from collections.abc import AsyncGenerator, AsyncIterator, Iterator
 from datetime import timedelta
 from types import TracebackType
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -13,6 +13,7 @@ import httpx2
 
 if TYPE_CHECKING:
     from conftest import TestServer
+    from typing_extensions import Self
 
 
 @pytest.mark.anyio

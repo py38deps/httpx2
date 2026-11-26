@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import socket
 import ssl
+import sys
 import threading
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
@@ -65,7 +66,9 @@ def test_request_attribute() -> None:
 
 
 @pytest.fixture
-def ragged_eof_tls_server(cert_authority: trustme.CA) -> Iterator[int]:
+def ragged_eof_tls_server(  # pragma: no cover - only used by the test below
+    cert_authority: trustme.CA,
+) -> Iterator[int]:
     server_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
     cert_authority.issue_cert("localhost").configure_cert(server_context)
 
@@ -85,7 +88,13 @@ def ragged_eof_tls_server(cert_authority: trustme.CA) -> Iterator[int]:
 
 
 @pytest.mark.anyio
-async def test_anyio_write_after_ragged_tls_eof(cert_authority: trustme.CA, ragged_eof_tls_server: int) -> None:
+@pytest.mark.skipif(
+    sys.version_info < (3, 11) or ssl.OPENSSL_VERSION_INFO < (3, 0),
+    reason="Writing after a ragged TLS EOF is only reported on Python 3.11+ with OpenSSL 3.0+",
+)
+async def test_anyio_write_after_ragged_tls_eof(  # pragma: no cover
+    cert_authority: trustme.CA, ragged_eof_tls_server: int
+) -> None:
     client_context = ssl.create_default_context()
     cert_authority.configure_trust(client_context)
 

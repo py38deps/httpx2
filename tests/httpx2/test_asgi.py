@@ -1,6 +1,5 @@
 import json
-from collections.abc import Awaitable, Callable, MutableMapping
-from typing import Any
+from typing import Any, Awaitable, Callable, MutableMapping
 
 import pytest
 

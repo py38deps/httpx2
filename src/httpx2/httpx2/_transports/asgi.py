@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Awaitable, Callable, MutableMapping
+import typing
+from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING, Any
 
 from .._models import Request, Response
@@ -15,10 +16,10 @@ if TYPE_CHECKING:
     Event = asyncio.Event | trio.Event
 
 
-_Message = MutableMapping[str, Any]
-_Receive = Callable[[], Awaitable[_Message]]
-_Send = Callable[[MutableMapping[str, Any]], Awaitable[None]]
-_ASGIApp = Callable[[MutableMapping[str, Any], _Receive, _Send], Awaitable[None]]
+_Message = typing.MutableMapping[str, typing.Any]
+_Receive = typing.Callable[[], typing.Awaitable[_Message]]
+_Send = typing.Callable[[typing.MutableMapping[str, typing.Any]], typing.Awaitable[None]]
+_ASGIApp = typing.Callable[[typing.MutableMapping[str, typing.Any], _Receive, _Send], typing.Awaitable[None]]
 
 __all__ = ["ASGITransport"]
 
@@ -137,7 +138,7 @@ class ASGITransport(AsyncBaseTransport):
                 return {"type": "http.request", "body": b"", "more_body": False}
             return {"type": "http.request", "body": body, "more_body": True}
 
-        async def send(message: MutableMapping[str, Any]) -> None:
+        async def send(message: typing.MutableMapping[str, Any]) -> None:
             nonlocal status_code, response_headers, response_started
 
             if message["type"] == "http.response.start":

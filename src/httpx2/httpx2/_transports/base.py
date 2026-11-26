@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 from types import TracebackType
-from typing import Self
+from typing import TYPE_CHECKING
 
 from .._models import Request, Response
 
 __all__ = ["AsyncBaseTransport", "BaseTransport"]
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 
 class BaseTransport:

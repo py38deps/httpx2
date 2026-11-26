@@ -9,11 +9,16 @@ We don't do any smarts around cancellations, or managing exceptions from
 children, because we don't need that for our use-case.
 """
 
+from __future__ import annotations
+
 import threading
 import time
 from collections.abc import Callable
 from types import TracebackType
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 
 class Nursery:

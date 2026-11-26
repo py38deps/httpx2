@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections.abc import Iterable
 from typing import Any
 from unittest.mock import patch
@@ -258,7 +260,7 @@ async def test_h2_queued_request_after_stream_limit_decrease(cancel_waiter: bool
                             await response_a.aclose()
 
                         iterator = response_b.aiter_stream()
-                        assert await anext(iterator) == b"response b"
+                        assert await iterator.__anext__() == b"response b"
                         await anyio.wait_all_tasks_blocked()
                         if not close_before_settings:
                             assert statuses == []
@@ -312,7 +314,7 @@ async def test_h2_stream_limit_capacity() -> None:
             async with conn.stream("GET", "https://example.com/a") as response_a:
                 async with conn.stream("GET", "https://example.com/b") as response_b:
                     iterator = response_b.aiter_stream()
-                    assert await anext(iterator) == b"response b"
+                    assert await iterator.__anext__() == b"response b"
                     assert await response_a.aread() == b"response a"
                     await response_a.aclose()
 
@@ -321,7 +323,7 @@ async def test_h2_stream_limit_capacity() -> None:
                         await anyio.wait_all_tasks_blocked()
                         assert statuses == []
 
-                        assert await anext(iterator) == b"more"
+                        assert await iterator.__anext__() == b"more"
                         await anyio.wait_all_tasks_blocked()
                         assert statuses == [200]
 

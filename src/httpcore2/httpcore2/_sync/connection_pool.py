@@ -4,7 +4,7 @@ import ssl
 import sys
 import types
 from collections.abc import Generator, Iterable
-from typing import Self
+from typing import TYPE_CHECKING
 
 from .._backends.sync import SyncBackend
 from .._backends.base import NetworkBackend
@@ -15,6 +15,9 @@ from .._types import SOCKET_OPTION
 from .._utils import safe_iterate
 from .connection import HTTPConnection
 from .interfaces import ConnectionInterface, RequestInterface
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 
 class PoolRequest:

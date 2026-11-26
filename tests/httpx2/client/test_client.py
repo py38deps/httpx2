@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from datetime import timedelta
 from types import TracebackType
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 import chardet
 import pytest
@@ -12,6 +12,7 @@ import httpx2
 
 if TYPE_CHECKING:
     from conftest import TestServer
+    from typing_extensions import Self
 
 
 def autodetect(content: bytes) -> str | None:

@@ -51,7 +51,7 @@ class ServerSentEvent:
     event: str = "message"
     data: str = ""
     id: str = ""
-    retry: typing.Optional[int] = None  # noqa: UP006, UP045
+    retry: typing.Optional[int] = None  # noqa: UP045
 
     def json(self) -> object:
         return jsonlib.loads(self.data)

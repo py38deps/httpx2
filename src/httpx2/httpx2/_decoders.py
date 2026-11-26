@@ -10,6 +10,7 @@ import codecs
 import io
 import itertools
 import sys
+import typing
 import zlib
 from collections.abc import Callable, Iterator, Sequence
 from typing import TYPE_CHECKING, ClassVar, Protocol

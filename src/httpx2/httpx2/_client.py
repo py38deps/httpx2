@@ -4,11 +4,12 @@ import datetime
 import enum
 import logging
 import time
+import typing
 import warnings
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Generator, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager, suppress
 from types import TracebackType
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any
 
 from .__version__ import __version__
 from ._auth import Auth, BasicAuth, FunctionAuth
@@ -57,6 +58,8 @@ from ._utils import URLPattern, get_environment_proxies
 
 if TYPE_CHECKING:
     import ssl  # pragma: no cover
+
+    from typing_extensions import Self
 
     from .websockets._api import AsyncWebSocketSession, WebSocketSession
 
@@ -168,7 +171,7 @@ class BoundAsyncStream(AsyncByteStream):
         await self._stream.aclose()
 
 
-EventHook = Callable[..., Any]
+EventHook = typing.Callable[..., typing.Any]
 
 
 class BaseClient:

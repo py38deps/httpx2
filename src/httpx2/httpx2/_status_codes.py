@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import warnings
 from enum import EnumMeta, IntEnum
-from typing import Self
+from typing import TYPE_CHECKING
 
 __all__ = ["codes"]
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 # Constant names that were renamed by RFC 9110, kept as deprecated aliases
 # mapping each old name to its canonical replacement.

@@ -1,11 +1,13 @@
+from __future__ import annotations
+
 import asyncio
 import json
 import os
 import socket
 import threading
 import time
-from collections.abc import Awaitable, Callable, Coroutine, Iterator
-from typing import Any
+import typing
+from collections.abc import Callable, Iterator
 
 import pytest
 import trustme
@@ -50,10 +52,10 @@ def clean_environ() -> Iterator[None]:
     os.environ.update(original_environ)
 
 
-Message = dict[str, Any]
-Receive = Callable[[], Awaitable[Message]]
-Send = Callable[[dict[str, Any]], Coroutine[None, None, None]]
-Scope = dict[str, Any]
+Message = typing.Dict[str, typing.Any]
+Receive = typing.Callable[[], typing.Awaitable[Message]]
+Send = typing.Callable[[typing.Dict[str, typing.Any]], typing.Coroutine[None, None, None]]
+Scope = typing.Dict[str, typing.Any]
 
 
 async def app(scope: Scope, receive: Receive, send: Send) -> None:
