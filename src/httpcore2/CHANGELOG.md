@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 2.17.2 (December 4th, 2026)
+
+### Fixed
+
+* Use the local HTTP/2 stream limit (`100`) when the server's initial `SETTINGS` frame omits `SETTINGS_MAX_CONCURRENT_STREAMS`. Previously, requests remained serialized one at a time against servers that omit this setting, such as Node.js defaults.
+  ([#1386](https://github.com/pydantic/httpx2/pull/1386))
+
+## 2.17.1 (December 2nd, 2026)
+
+### Fixed
+
+* Stop raising `AttributeError: 'lazy_import' object has no attribute '__module__'` when `httpcore2` is imported with `PYTHON_LAZY_IMPORTS=all` on Python 3.15. `truststore` 0.10.5 has its own failure in this mode, fixed in [sethmlarson/truststore#265](https://github.com/sethmlarson/truststore/pull/265) and not yet released.
+  ([#1367](https://github.com/pydantic/httpx2/pull/1367))
+
+## 2.17.0 (November 30th, 2026)
+
+### Changed
+
+* Check whether the server closed an idle HTTP/1.1 connection when the connection is reused, instead of polling every idle connection on every request. The time per request no longer grows with the number of idle connections: with 100 of them it drops from about 2.6 ms to 0.3 ms. A connection that the server closed now stays in the pool until it is reused, its keep-alive expires, or it is evicted, and `has_expired()` no longer returns `True` for it.
+  ([#1352](https://github.com/pydantic/httpx2/pull/1352))
+* Skip the cancellation shield when the pool has no connection to close, and look up the raw socket of an AnyIO stream once instead of on every reuse.
+  ([#1372](https://github.com/pydantic/httpx2/pull/1372), [#1375](https://github.com/pydantic/httpx2/pull/1375))
+
+### Fixed
+
+* Pass `retries`, `local_address`, `uds` and `socket_options` from `ConnectionPool(proxy=...)` and `HTTPProxy` to the connections they create, and retry the TCP connection to the proxy in `SOCKSProxy` when `retries` is set. These options were accepted and ignored before.
+  ([#1172](https://github.com/pydantic/httpx2/pull/1172))
+* Stop raising `RuntimeError: aclose(): asynchronous generator is already running` when the event loop shuts down, or the garbage collector runs, with streamed responses still open.
+  ([#1281](https://github.com/pydantic/httpx2/pull/1281))
+
 ## 2.16.2 (November 16th, 2026)
 
 No changes since `2.16.1`. Version bumped to stay in lockstep with `httpx2`.

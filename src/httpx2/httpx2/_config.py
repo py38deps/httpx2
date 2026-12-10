@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
-import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, SupportsFloat
 
 from ._models import Headers
 from ._types import CertTypes, HeaderTypes, TimeoutTypes
@@ -129,6 +128,10 @@ class Timeout:
         else:
             if isinstance(timeout, UnsetType):
                 raise ValueError("httpx2.Timeout must either include a default, or set all four parameters explicitly.")
+            if timeout is not None and not isinstance(timeout, SupportsFloat):
+                raise TypeError(
+                    f"Invalid timeout: expected a number, `None`, a tuple or `httpx2.Timeout`, got {type(timeout)!r}."
+                )
             self.connect = timeout if isinstance(connect, UnsetType) else connect
             self.read = timeout if isinstance(read, UnsetType) else read
             self.write = timeout if isinstance(write, UnsetType) else write
@@ -149,15 +152,7 @@ class Timeout:
         return f"{class_name}(connect={self.connect}, read={self.read}, write={self.write}, pool={self.pool})"
 
 
-if sys.version_info >= (3, 10):  # pragma: no cover
-    _LIMITS_DATACLASS_KWARGS = {"kw_only": True}
-else:  # pragma: no cover
-    # `kw_only` was added to `@dataclass` in Python 3.10; the explicit
-    # keyword-only `__init__` below is used on older versions instead.
-    _LIMITS_DATACLASS_KWARGS = {"init": False}
-
-
-@dataclasses.dataclass(**_LIMITS_DATACLASS_KWARGS)
+@dataclasses.dataclass(kw_only=True)
 class Limits:
     """
     Configuration for limits to various client behaviors.
@@ -175,19 +170,6 @@ class Limits:
     max_connections: int | None = None
     max_keepalive_connections: int | None = None
     keepalive_expiry: float | None = 5.0
-
-    if sys.version_info < (3, 10):  # pragma: no cover
-
-        def __init__(
-            self,
-            *,
-            max_connections: int | None = None,
-            max_keepalive_connections: int | None = None,
-            keepalive_expiry: float | None = 5.0,
-        ) -> None:
-            self.max_connections = max_connections
-            self.max_keepalive_connections = max_keepalive_connections
-            self.keepalive_expiry = keepalive_expiry
 
 
 class Proxy:

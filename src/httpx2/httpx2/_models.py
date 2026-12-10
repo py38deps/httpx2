@@ -6,8 +6,6 @@ import datetime
 import email.message
 import json as jsonlib
 import re
-import sys
-import typing
 import urllib.request
 from collections.abc import (
     AsyncGenerator,
@@ -19,28 +17,14 @@ from collections.abc import (
     Iterator,
     KeysView,
     Mapping,
+    MutableMapping,
     ValuesView,
 )
 from http.cookiejar import Cookie, CookieJar
-from typing import TYPE_CHECKING, Any, TypeVar, overload
-
-if sys.version_info >= (3, 10):  # pragma: no cover
-    aclosing = contextlib.aclosing
-else:  # pragma: no cover
-    # `contextlib.aclosing` was added in Python 3.10.
-    class aclosing(contextlib.AbstractAsyncContextManager):  # type: ignore[no-redef]
-        def __init__(self, thing):
-            self.thing = thing
-
-        async def __aenter__(self):
-            return self.thing
-
-        async def __aexit__(self, *exc_info):
-            await self.thing.aclose()
-
+from typing import Any, Self, TypeVar, overload
 
 from ._content import ByteStream, UnattachedStream, encode_request, encode_response
-from ._cookies import IndexedCookieJar
+from ._cookies import MAX_PATH_LENGTH, IndexedCookieJar
 from ._decoders import (
     ByteChunker,
     ContentDecoder,
@@ -75,13 +59,10 @@ from ._types import (
     ResponseExtensions,
     SyncByteStream,
 )
-from ._urls import URL
+from ._urls import URL, host_header
 from ._utils import to_bytes_or_str, to_str
 
 __all__ = ["Cookies", "Headers", "Request", "Response"]
-
-if TYPE_CHECKING:
-    from typing_extensions import Self
 
 SENSITIVE_HEADERS = {"authorization", "proxy-authorization"}
 
@@ -171,7 +152,7 @@ def _obfuscate_sensitive_headers(
         yield k, v
 
 
-class Headers(typing.MutableMapping[str, str]):
+class Headers(MutableMapping[str, str]):
     """
     HTTP headers, as a case-insensitive multi-dict.
     """
@@ -185,15 +166,14 @@ class Headers(typing.MutableMapping[str, str]):
 
         if isinstance(headers, Headers):
             self._list = list(headers._list)
-        elif isinstance(headers, Mapping):
-            for k, v in headers.items():
-                bytes_key = _normalize_header_key(k, encoding)
-                bytes_value = _normalize_header_value(v, encoding)
-                self._list.append((bytes_key, bytes_key.lower(), bytes_value))
         elif headers is not None:
-            for k, v in headers:
+            for k, v in headers.items() if isinstance(headers, Mapping) else headers:
                 bytes_key = _normalize_header_key(k, encoding)
-                bytes_value = _normalize_header_value(v, encoding)
+                try:
+                    bytes_value = _normalize_header_value(v, encoding)
+                except UnicodeEncodeError as exc:
+                    exc.reason += f" (header {k!r})"
+                    raise
                 self._list.append((bytes_key, bytes_key.lower(), bytes_value))
 
         self._encoding = encoding
@@ -500,7 +480,7 @@ class Request:
         has_content_length = "Content-Length" in self.headers or "Transfer-Encoding" in self.headers
 
         if not has_host and self.url.host:
-            auto_headers.append((b"Host", self.url.netloc))
+            auto_headers.append((b"Host", host_header(self.url)))
         if not has_content_length and self.method in ("POST", "PUT", "PATCH", "QUERY"):
             auto_headers.append((b"Content-Length", b"0"))
 
@@ -1005,7 +985,7 @@ class Response:
         Read and return the response content.
         """
         if not hasattr(self, "_content"):
-            async with aclosing(self.aiter_bytes()) as parts:
+            async with contextlib.aclosing(self.aiter_bytes()) as parts:
                 self._content = b"".join([part async for part in parts])
         return self._content
 
@@ -1018,20 +998,40 @@ class Response:
             chunk_size = len(self._content) if chunk_size is None else chunk_size
             for i in range(0, len(self._content), max(chunk_size, 1)):
                 yield self._content[i : i + chunk_size]
-        else:
-            decoder = self._get_content_decoder()
-            chunker = ByteChunker(chunk_size=chunk_size)
+            return
+
+        decoder = self._get_content_decoder()
+        if self.is_stream_consumed:
+            raise StreamConsumed()
+        if self.is_closed:
+            raise StreamClosed()
+        if not isinstance(self.stream, AsyncByteStream):
+            raise RuntimeError("Attempted to call an async iterator on a sync stream.")
+
+        self.is_stream_consumed = True
+        self._num_bytes_downloaded = 0
+        chunker = ByteChunker(chunk_size=chunk_size)
+
+        # Reads the stream itself: closing a nested `aiter_raw()` races with asyncio finalizing it.
+        stream = self.stream.__aiter__()
+        try:
             with request_context(request=self._request):
-                async with aclosing(self.aiter_raw()) as raw_stream:
-                    async for raw_bytes in raw_stream:
-                        for decoded in decoder.decode(raw_bytes):
-                            for chunk in chunker.decode(decoded):
-                                yield chunk
+                async for raw_stream_bytes in stream:
+                    if not raw_stream_bytes:
+                        continue  # an empty first chunk would defeat `DeflateDecoder`'s raw-deflate fallback
+                    self._num_bytes_downloaded += len(raw_stream_bytes)
+                    for decoded in decoder.decode(raw_stream_bytes):
+                        for chunk in chunker.decode(decoded):
+                            yield chunk
                 for decoded in decoder.flush():
                     for chunk in chunker.decode(decoded):
                         yield chunk  # pragma: no cover
                 for chunk in chunker.flush():
                     yield chunk
+        finally:
+            if isinstance(stream, AsyncGenerator):
+                await stream.aclose()
+            await self.aclose()
 
     async def aiter_text(self, chunk_size: int | None = None) -> AsyncIterator[str]:
         """
@@ -1101,11 +1101,15 @@ class Response:
 
         if not self.is_closed:
             self.is_closed = True
-            with request_context(request=self._request):
-                await self.stream.aclose()
+            try:
+                with request_context(request=self._request):
+                    await self.stream.aclose()
+            except BaseException:
+                self.is_closed = False  # cancelled or failed: a later `aclose()` retries
+                raise
 
 
-class Cookies(typing.MutableMapping[str, str]):
+class Cookies(MutableMapping[str, str]):
     """
     HTTP Cookies, as a mutable mapping.
     """
@@ -1121,7 +1125,7 @@ class Cookies(typing.MutableMapping[str, str]):
             for key, value in cookies:
                 self.set(key, value)
         elif isinstance(cookies, Cookies):
-            self.jar = IndexedCookieJar()
+            self.jar = IndexedCookieJar(policy=cookies.jar._policy)  # type: ignore[attr-defined]
             for cookie in cookies.jar:
                 self.jar.set_cookie(cookie)
         else:
@@ -1132,6 +1136,11 @@ class Cookies(typing.MutableMapping[str, str]):
         Loads any cookies based on the response `Set-Cookie` headers.
         """
         if "set-cookie" not in response.headers and "set-cookie2" not in response.headers:
+            return
+
+        # The jar would default cookies to a parent of the cut path, widening what they set or delete.
+        path = response.request.url.raw_path.partition(b"?")[0]
+        if path.rfind(b"/") > MAX_PATH_LENGTH:
             return
 
         urllib_response = self._CookieCompatResponse(response)
@@ -1276,8 +1285,14 @@ class Cookies(typing.MutableMapping[str, str]):
         """
 
         def __init__(self, request: Request) -> None:
+            # The jar copies the URL's host and path into every cookie, so it gets no userinfo and a bounded path.
+            path = request.url.raw_path.partition(b"?")[0]
+            if len(path) > MAX_PATH_LENGTH:
+                path = path[: path.rfind(b"/", 0, MAX_PATH_LENGTH + 1) + 1]
+            scheme = f"{request.url.scheme}:" if request.url.scheme else ""
+            netloc = request.url.netloc.decode("ascii")
             super().__init__(
-                url=str(request.url),
+                url=f"{scheme}//{netloc}{path.decode('ascii')}" if netloc else f"{scheme}{path.decode('ascii')}",
                 headers=dict(request.headers),
                 method=request.method,
             )
