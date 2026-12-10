@@ -743,7 +743,7 @@ async def test_cannot_aread_after_stream_consumed() -> None:
         await response.aread()
 
     with pytest.raises(httpx2.StreamConsumed):
-        await anext(response.aiter_raw())
+        await response.aiter_raw().__anext__()
 
 
 def test_cannot_read_after_response_closed() -> None:
@@ -769,7 +769,7 @@ async def test_cannot_aread_after_response_closed() -> None:
         await response.aread()
 
     with pytest.raises(httpx2.StreamClosed):
-        await anext(response.aiter_raw())
+        await response.aiter_raw().__anext__()
 
 
 @pytest.mark.anyio

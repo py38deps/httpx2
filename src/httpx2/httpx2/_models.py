@@ -6,6 +6,8 @@ import datetime
 import email.message
 import json as jsonlib
 import re
+import sys
+import typing
 import urllib.request
 from collections.abc import (
     AsyncGenerator,
@@ -17,11 +19,10 @@ from collections.abc import (
     Iterator,
     KeysView,
     Mapping,
-    MutableMapping,
     ValuesView,
 )
 from http.cookiejar import Cookie, CookieJar
-from typing import Any, Self, TypeVar, overload
+from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 from ._content import ByteStream, UnattachedStream, encode_request, encode_response
 from ._cookies import MAX_PATH_LENGTH, IndexedCookieJar
@@ -63,6 +64,24 @@ from ._urls import URL, host_header
 from ._utils import to_bytes_or_str, to_str
 
 __all__ = ["Cookies", "Headers", "Request", "Response"]
+
+if sys.version_info >= (3, 10):  # pragma: no cover
+    aclosing = contextlib.aclosing
+else:  # pragma: no cover
+    # `contextlib.aclosing` was added in Python 3.10.
+    class aclosing(contextlib.AbstractAsyncContextManager):  # type: ignore[no-redef]
+        def __init__(self, thing):
+            self.thing = thing
+
+        async def __aenter__(self):
+            return self.thing
+
+        async def __aexit__(self, *exc_info):
+            await self.thing.aclose()
+
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 SENSITIVE_HEADERS = {"authorization", "proxy-authorization"}
 
@@ -152,7 +171,7 @@ def _obfuscate_sensitive_headers(
         yield k, v
 
 
-class Headers(MutableMapping[str, str]):
+class Headers(typing.MutableMapping[str, str]):
     """
     HTTP headers, as a case-insensitive multi-dict.
     """
@@ -985,7 +1004,7 @@ class Response:
         Read and return the response content.
         """
         if not hasattr(self, "_content"):
-            async with contextlib.aclosing(self.aiter_bytes()) as parts:
+            async with aclosing(self.aiter_bytes()) as parts:
                 self._content = b"".join([part async for part in parts])
         return self._content
 
@@ -1109,7 +1128,7 @@ class Response:
                 raise
 
 
-class Cookies(MutableMapping[str, str]):
+class Cookies(typing.MutableMapping[str, str]):
     """
     HTTP Cookies, as a mutable mapping.
     """

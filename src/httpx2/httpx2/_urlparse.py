@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import sys
 from functools import lru_cache
 from typing import NamedTuple
 
@@ -355,9 +356,15 @@ def encode_host(host: str) -> str:
         address, percent, zone = host[1:-1].partition("%")
         # "%25" is how RFC 6874 writes the "%" before a zone, so a zone that starts with "25" needs "%2525".
         if len(zone) > 2:
-            zone = zone.removeprefix("25")
+            # `str.removeprefix` is Python 3.9+.
+            zone = zone[2:] if zone.startswith("25") else zone
         try:
-            ipaddress.IPv6Address(address + percent + zone)
+            if sys.version_info < (3, 9):  # pragma: no cover
+                # `ipaddress.IPv6Address` does not support zone identifiers
+                # (`%eth0`) before Python 3.9; validate the address alone.
+                ipaddress.IPv6Address(address)
+            else:  # pragma: no cover
+                ipaddress.IPv6Address(address + percent + zone)
         except ipaddress.AddressValueError:
             raise InvalidURL(f"Invalid IPv6 address: {host!r}")
         return address + percent + zone

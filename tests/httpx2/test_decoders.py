@@ -322,7 +322,7 @@ async def test_multi_decode_links_limit_keeps_raw_stream_readable() -> None:
     headers = [(b"Content-Encoding", b", ".join([b"gzip"] * 6))]
     response = httpx2.Response(200, headers=headers, content=body())
     with pytest.raises(httpx2.DecodingError, match="Cannot apply more than 5 content encodings"):
-        await anext(response.aiter_bytes())
+        await response.aiter_bytes().__anext__()
     assert [chunk async for chunk in response.aiter_raw()] == [b"raw"]
 
 

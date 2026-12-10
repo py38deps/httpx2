@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import secrets
+import sys
 from typing import Any
 
 import anyio
@@ -29,6 +30,9 @@ from httpx2.websockets._transport import (
     UnhandledASGIMessageType,
     UnhandledWebSocketEvent,
 )
+
+if sys.version_info < (3, 11):
+    from exceptiongroup import ExceptionGroup  # pragma: no cover
 
 
 @pytest.fixture
@@ -72,10 +76,7 @@ class TestASGIWebSocketAsyncNetworkStream:
                 received_messages.append(message)
 
         connection = wsproto.connection.Connection(wsproto.connection.CLIENT)
-        async with (
-            create_task_group() as tg,
-            ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _),
-        ):
+        async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _):
             text_event = wsproto.events.TextMessage("CLIENT_MESSAGE")
             await stream.write(connection.send(text_event))
 
@@ -101,10 +102,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             await receive()
 
         connection = wsproto.connection.Connection(wsproto.connection.CLIENT)
-        async with (
-            create_task_group() as tg,
-            ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _),
-        ):
+        async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _):
             with pytest.raises(UnhandledWebSocketEvent):
                 ping_event = wsproto.events.Ping(b"PING")
                 await stream.write(connection.send(ping_event))
@@ -118,10 +116,7 @@ class TestASGIWebSocketAsyncNetworkStream:
 
         connection = wsproto.connection.Connection(wsproto.connection.CLIENT)
         events = []
-        async with (
-            create_task_group() as tg,
-            ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _),
-        ):
+        async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _):
             for _ in range(3):
                 data = await stream.read(4096)
                 connection.receive_data(data)
@@ -140,10 +135,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             await receive()
 
         with anyio.fail_after(5):
-            async with (
-                create_task_group() as tg,
-                ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _),
-            ):
+            async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _):
 
                 async def read() -> None:
                     # TODO: Expect only `ReadError` once anyio 4.16 is the minimum, older versions return EOF.
@@ -161,10 +153,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             await send({"type": "websocket.accept"})
             await send({"type": "websocket.foo"})
 
-        async with (
-            create_task_group() as tg,
-            ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _),
-        ):
+        async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _):
             with pytest.raises(UnhandledASGIMessageType):
                 await stream.read(4096)
 
@@ -173,10 +162,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             await send({"type": "websocket.accept"})
             await receive()
 
-        async with (
-            create_task_group() as tg,
-            ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _),
-        ):
+        async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _):
             with pytest.raises(RuntimeError, match="context manager twice"):
                 async with stream:
                     pass  # pragma: no cover
@@ -186,10 +172,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             await send({"type": "websocket.close", "code": 1000, "reason": ""})
 
         with pytest.raises(ExceptionGroup) as excinfo:
-            async with (
-                create_task_group() as tg,
-                ASGIWebSocketAsyncNetworkStream(app, scope, tg),
-            ):
+            async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg):
                 pass  # pragma: no cover
         assert excinfo.group_contains(WebSocketDisconnect)
 
@@ -199,10 +182,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             await send({"type": "websocket.http.response.body", "body": b"Unauthorized"})
 
         with pytest.raises(ExceptionGroup) as excinfo:
-            async with (
-                create_task_group() as tg,
-                ASGIWebSocketAsyncNetworkStream(app, scope, tg),
-            ):
+            async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg):
                 pass  # pragma: no cover
         assert excinfo.group_contains(WebSocketUpgradeError)
         error = excinfo.value.exceptions[0]
@@ -215,10 +195,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             raise Exception("Error")
 
         with pytest.raises(ExceptionGroup) as excinfo:
-            async with (
-                create_task_group() as tg,
-                ASGIWebSocketAsyncNetworkStream(app, scope, tg),
-            ):
+            async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg):
                 pass  # pragma: no cover
         assert excinfo.group_contains(WebSocketDisconnect)
         error = excinfo.value.exceptions[0]
@@ -231,10 +208,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             return
 
         with pytest.raises(ExceptionGroup) as excinfo:
-            async with (
-                create_task_group() as tg,
-                ASGIWebSocketAsyncNetworkStream(app, scope, tg),
-            ):
+            async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg):
                 pass  # pragma: no cover
 
         assert excinfo.group_contains(RuntimeError)
@@ -245,10 +219,7 @@ class TestASGIWebSocketAsyncNetworkStream:
             await receive()
             raise Exception("App error")
 
-        async with (
-            create_task_group() as tg,
-            ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _),
-        ):
+        async with create_task_group() as tg, ASGIWebSocketAsyncNetworkStream(app, scope, tg) as (stream, _):
             await stream._send_queue.aclose()
             await stream.send({"type": "websocket.receive", "text": "trigger"})
 

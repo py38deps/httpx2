@@ -4,7 +4,7 @@ import ssl
 import sys
 import types
 from collections.abc import AsyncIterable, AsyncIterator, Iterable
-from typing import Self
+from typing import TYPE_CHECKING
 
 from .._backends.auto import AutoBackend
 from .._backends.base import AsyncNetworkBackend
@@ -14,6 +14,9 @@ from .._synchronization import AsyncEvent, AsyncShieldCancellation, AsyncThreadL
 from .._types import SOCKET_OPTION
 from .connection import AsyncHTTPConnection
 from .interfaces import AsyncConnectionInterface, AsyncRequestInterface
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 
 class AsyncPoolRequest:

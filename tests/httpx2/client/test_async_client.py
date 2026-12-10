@@ -5,7 +5,7 @@ import sys
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator
 from datetime import timedelta
 from types import TracebackType
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -13,6 +13,7 @@ import httpx2
 
 if TYPE_CHECKING:
     from conftest import TestServer
+    from typing_extensions import Self
 
 
 @pytest.mark.anyio
@@ -132,7 +133,7 @@ def test_streamed_responses_open_at_event_loop_shutdown(
             request = client.build_request("GET", server.url.copy_with(path="/stream_response"))
             response = await client.send(request, stream=True)
             stream = iterate(response)
-            await anext(stream)
+            await stream.__anext__()
             streams.append(stream)
         await loop.shutdown_asyncgens()
         assert errors == []
