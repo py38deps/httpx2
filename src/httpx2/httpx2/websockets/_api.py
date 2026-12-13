@@ -11,7 +11,7 @@ import threading
 import typing
 from collections.abc import AsyncGenerator, Callable, Generator
 from types import TracebackType
-from typing import TYPE_CHECKING, Any, Generic, Literal, Self, cast
+from typing import TYPE_CHECKING, Any, Generic, Literal, cast
 
 if sys.version_info >= (3, 13):
     from queue import ShutDown as QueueShutDown  # pragma: no cover
@@ -1182,8 +1182,8 @@ class AsyncWebSocketSession(anyio.AsyncContextManagerMixin):
 
 def _join_message_fragments(fragments: list[str | bytes]) -> str | bytes:
     if isinstance(fragments[0], str):
-        return "".join(cast(list[str], fragments))
-    return b"".join(cast(list[bytes], fragments))
+        return "".join(cast("list[str]", fragments))
+    return b"".join(cast("list[bytes]", fragments))
 
 
 def _get_headers(

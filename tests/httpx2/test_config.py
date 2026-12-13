@@ -88,7 +88,9 @@ def test_default_ssl_context_linux_verify_flags(monkeypatch: pytest.MonkeyPatch)
     context = httpx2.create_ssl_context()
 
     expected = sys.version_info >= (3, 13)
-    assert bool(context.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN) is expected
+    # `ssl.VERIFY_X509_PARTIAL_CHAIN` only exists on Python 3.10+.
+    partial_chain = getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0)
+    assert bool(context.verify_flags & partial_chain) is expected
     assert bool(context.verify_flags & ssl.VERIFY_X509_STRICT) is expected
 
 
