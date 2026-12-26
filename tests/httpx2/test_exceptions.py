@@ -43,14 +43,17 @@ def test_httpcore_exception_mapping(server: TestServer) -> None:
     """
     HTTPCore exception mapping works as expected.
     """
+    # `trust_env=False` so a system proxy configured on the machine cannot
+    # intercept the requests to the local test server.
     impossible_port = 123456
     with pytest.raises(httpx2.ConnectError):
-        httpx2.get(server.url.copy_with(port=impossible_port))
+        httpx2.get(server.url.copy_with(port=impossible_port), trust_env=False)
 
     with pytest.raises(httpx2.ReadTimeout):
         httpx2.get(
             server.url.copy_with(path="/slow_response"),
             timeout=httpx2.Timeout(5, read=0.01),
+            trust_env=False,
         )
 
 
@@ -170,6 +173,6 @@ async def test_async_client_maps_mid_stream_ssl_error(
     client_context = ssl.create_default_context()
     cert_authority.configure_trust(client_context)
 
-    async with httpx2.AsyncClient(verify=client_context) as client:
+    async with httpx2.AsyncClient(verify=client_context, trust_env=False) as client:
         with pytest.raises(httpx2.ReadError):
             await client.get(f"https://localhost:{corrupted_tls_record_server}/")
