@@ -5,6 +5,7 @@ import gzip
 import json
 import sys
 import typing
+from collections.abc import Coroutine
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -15,6 +16,7 @@ from httpx2._decoders import GZipDecoder, LineDecoder
 
 if TYPE_CHECKING:
     from pytest_codspeed import BenchmarkFixture
+    from typing_extensions import Self
 
 pytestmark = [
     pytest.mark.benchmark,
@@ -51,6 +53,33 @@ SET_COOKIE_HEADERS: typing.List[typing.Tuple[str, str]] = [  # noqa: UP006
 ]
 
 DIGEST_CHALLENGE = 'Digest realm="httpx@example.org", qop="auth", nonce="abc123nonce", opaque="xyz789opaque"'
+
+
+class _AsyncRunner:  # pragma: no cover - only used on Python 3.9/3.10
+    """
+    Minimal stand-in for `asyncio.Runner`, which is new in Python 3.11.
+    """
+
+    def __init__(self) -> None:
+        self._loop = asyncio.new_event_loop()
+
+    def __enter__(self) -> Self:
+        asyncio.set_event_loop(self._loop)
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        asyncio.set_event_loop(None)
+        self._loop.close()
+
+    def run(self, coro: Coroutine[Any, Any, Any]) -> Any:
+        return self._loop.run_until_complete(coro)
+
+
+def _asyncio_runner() -> Any:
+    # `asyncio.Runner` is new in Python 3.11.
+    if sys.version_info >= (3, 11):  # pragma: no cover
+        return asyncio.Runner()
+    return _AsyncRunner()  # pragma: no cover
 
 
 # --- Micro: pure httpx2 hot paths -------------------------------------------------
@@ -260,7 +289,7 @@ def test_bench_async_stream_aiter_bytes(benchmark: BenchmarkFixture) -> None:
                 total += len(chunk)
         return total
 
-    with asyncio.Runner() as runner:
+    with _asyncio_runner() as runner:
         client = httpx2.AsyncClient(transport=transport)
         try:
             assert benchmark(lambda: runner.run(fetch(client))) == len(STREAM_TEXT_CHUNK) * STREAM_CHUNK_COUNT
@@ -280,7 +309,7 @@ def test_bench_async_stream_aiter_lines(benchmark: BenchmarkFixture) -> None:
                 count += 1
         return count
 
-    with asyncio.Runner() as runner:
+    with _asyncio_runner() as runner:
         client = httpx2.AsyncClient(transport=transport)
         try:
             assert benchmark(lambda: runner.run(fetch(client))) == STREAM_CHUNK_COUNT
@@ -300,7 +329,7 @@ def test_bench_async_stream_sse(benchmark: BenchmarkFixture) -> None:
                 count += 1
         return count
 
-    with asyncio.Runner() as runner:
+    with _asyncio_runner() as runner:
         client = httpx2.AsyncClient(transport=transport)
         try:
             assert benchmark(lambda: runner.run(fetch(client))) == STREAM_CHUNK_COUNT

@@ -175,9 +175,9 @@ def test_zlib_trailing_garbage_raises_decoding_error(encoding: bytes, wbits: int
 
 @pytest.mark.parametrize("wbits", [zlib.MAX_WBITS, -zlib.MAX_WBITS])
 def test_deflate_rejects_zero_padding(wbits: int) -> None:
-    if sys.version_info >= (3, 11):
+    if sys.version_info >= (3, 11):  # pragma: no cover
         content = zlib.compress(b"hello", wbits=wbits) + b"\x00"
-    else:
+    else:  # pragma: no cover
         # `zlib.compress()` only gained the `wbits` keyword in Python 3.11.
         compressor = zlib.compressobj(9, zlib.DEFLATED, wbits)
         content = compressor.compress(b"hello") + compressor.flush() + b"\x00"
